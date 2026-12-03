@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "708932014878",
+    "project_id": "gen-lang-client-0449548079",
+    "storage_bucket": "gen-lang-client-0449548079.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:708932014878:android:8c588dab4ab4ea4fb1ef0f",
+        "android_client_info": {
+          "package_name": "com.daymaster25.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "708932014878-fifl8vlacojtcldkaflouv7jogkdbmno.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.daymaster25.app",
+            "certificate_hash": "a7f7b81a8ada1dd4b964a6a4b77c1b50c86bc4d1"
+          }
+        },
+        {
+          "client_id": "708932014878-kegd05hvro10nrjvvc4r392l03ed5e2v.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAMYtivoPx3fL5tOZtf-dSZ9dyCCKaHCyA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "708932014878-kegd05hvro10nrjvvc4r392l03ed5e2v.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
