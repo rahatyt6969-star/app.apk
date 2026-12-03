@@ -1,0 +1,6 @@
+{
+  "name": "DayMaster 25",
+  "description": "Personal productivity dashboard for daily routines, study focus, Pomodoro timer, and 25-day challenge tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

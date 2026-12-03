@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, preferences, and streak progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "email": { "type": "string", "description": "User email address" },
+        "themeMode": { "type": "string", "enum": ["DARK", "LIGHT", "SYSTEM"] },
+        "focusMinutes": { "type": "integer", "description": "Pomodoro focus minutes" },
+        "shortBreakMinutes": { "type": "integer", "description": "Short break minutes" },
+        "longBreakMinutes": { "type": "integer", "description": "Long break minutes" },
+        "dailyGoalCount": { "type": "integer", "description": "Daily completed tasks target" },
+        "currentStreak": { "type": "integer", "description": "Current active day streak" },
+        "longestStreak": { "type": "integer", "description": "Best recorded streak" },
+        "lastCompletedDate": { "type": "string", "description": "YYYY-MM-DD of latest goal completion" },
+        "challengeStartDate": { "type": "string", "description": "YYYY-MM-DD start of 25-day challenge" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId", "displayName", "email", "themeMode",
+        "focusMinutes", "shortBreakMinutes", "longBreakMinutes",
+        "dailyGoalCount", "currentStreak", "longestStreak",
+        "lastCompletedDate", "challengeStartDate", "createdAt", "updatedAt"
+      ]
+    },
+    "TaskItem": {
+      "title": "TaskItem",
+      "description": "User daily task and customizable schedule activity with category, time range, color, icon, days, reminder, and repeat settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": [
+            "ENGLISH_LEARNING", "AI_AUTOMATION", "CHESS", "MIND_GAMES",
+            "STUDY", "EXERCISE", "PERSONAL_DEVELOPMENT", "SOCIAL_MEDIA",
+            "GAMING", "ENTERTAINMENT", "BREAK_TIME", "CUSTOM"
+          ]
+        },
+        "customCategoryName": { "type": "string" },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "scheduledDate": { "type": "string", "description": "YYYY-MM-DD" },
+        "scheduledTime": { "type": "string", "description": "Start time HH:mm or empty" },
+        "endTime": { "type": "string", "description": "End time HH:mm or empty" },
+        "durationMinutes": { "type": "integer" },
+        "colorHex": { "type": "string", "description": "Accent hex #RRGGBB" },
+        "iconKey": { "type": "string", "description": "Icon identifier key" },
+        "selectedDays": { "type": "array", "description": "Weekday codes MON..SUN" },
+        "reminderEnabled": { "type": "boolean" },
+        "reminderMinutesBefore": { "type": "integer" },
+        "repeatRule": { "type": "string", "enum": ["NONE", "EVERY_DAY", "SELECTED_WEEKDAYS", "WEEKENDS_ONLY", "CUSTOM_DAYS"] },
+        "repeatDaysCount": { "type": "integer" },
+        "activityStatus": { "type": "string", "enum": ["UPCOMING", "IN_PROGRESS", "COMPLETED", "MISSED", "SKIPPED"] },
+        "completed": { "type": "boolean" },
+        "completedDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "title", "description", "category", "priority",
+        "scheduledDate", "scheduledTime", "durationMinutes",
+        "completed", "completedDate", "createdAt", "updatedAt"
+      ]
+    },
+    "DailyNote": {
+      "title": "DailyNote",
+      "description": "Date-keyed daily reflection and notes document.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "mood": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "title", "content", "mood", "createdAt", "updatedAt"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "Completed Pomodoro focus or break session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "taskId": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": [
+            "ENGLISH_LEARNING", "AI_AUTOMATION", "CHESS", "MIND_GAMES",
+            "STUDY", "EXERCISE", "PERSONAL_DEVELOPMENT", "SOCIAL_MEDIA",
+            "GAMING", "ENTERTAINMENT", "BREAK_TIME", "CUSTOM"
+          ]
+        },
+        "mode": { "type": "string", "enum": ["FOCUS", "SHORT_BREAK", "LONG_BREAK"] },
+        "durationMinutes": { "type": "integer" },
+        "dateKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "taskId", "category", "mode", "durationMinutes", "dateKey", "createdAt"]
+    },
+    "ChallengeDay": {
+      "title": "ChallengeDay",
+      "description": "Single day entry (1..25) in the 25-Day Challenge.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dayNumber": { "type": "integer" },
+        "dateKey": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "englishDone": { "type": "boolean" },
+        "aiAutomationDone": { "type": "boolean" },
+        "chessOrMindDone": { "type": "boolean" },
+        "exerciseDone": { "type": "boolean" },
+        "socialMediaLimitDone": { "type": "boolean" },
+        "reflection": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "dayNumber", "dateKey", "completed",
+        "englishDone", "aiAutomationDone", "chessOrMindDone",
+        "exerciseDone", "socialMediaLimitDone", "reflection",
+        "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, theme and Pomodoro settings, and streak summary."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskItem" },
+      "description": "User daily tasks and customizable schedule activities."
+    },
+    "/users/{userId}/notes/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyNote" },
+      "description": "Daily notes indexed by YYYY-MM-DD."
+    },
+    "/users/{userId}/studySessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySession" },
+      "description": "Logged Pomodoro study sessions."
+    },
+    "/users/{userId}/challengeDays/{dayKey}": {
+      "schema": { "$ref": "#/entities/ChallengeDay" },
+      "description": "25-Day Challenge daily progress entries."
+    }
+  }
+}

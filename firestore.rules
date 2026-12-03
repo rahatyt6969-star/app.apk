@@ -1,0 +1,272 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'ENGLISH_LEARNING',
+        'AI_AUTOMATION',
+        'CHESS',
+        'MIND_GAMES',
+        'STUDY',
+        'EXERCISE',
+        'PERSONAL_DEVELOPMENT',
+        'SOCIAL_MEDIA',
+        'GAMING',
+        'ENTERTAINMENT',
+        'BREAK_TIME',
+        'CUSTOM'
+      ];
+    }
+
+    function isValidDateString(s) {
+      return s is string && (s.size() == 0 || (s.size() == 10 && s.matches('^\\d{4}-\\d{2}-\\d{2}$')));
+    }
+
+    function isValidTimeString(s) {
+      return s is string && (s.size() == 0 || (s.size() == 5 && s.matches('^\\d{2}:\\d{2}$')));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.themeMode in ['DARK', 'LIGHT', 'SYSTEM'] &&
+             data.focusMinutes is int && data.focusMinutes >= 5 && data.focusMinutes <= 90 &&
+             data.shortBreakMinutes is int && data.shortBreakMinutes >= 1 && data.shortBreakMinutes <= 30 &&
+             data.longBreakMinutes is int && data.longBreakMinutes >= 5 && data.longBreakMinutes <= 60 &&
+             data.dailyGoalCount is int && data.dailyGoalCount >= 1 && data.dailyGoalCount <= 30 &&
+             data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 10000 &&
+             data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000 &&
+             isValidDateString(data.lastCompletedDate) &&
+             isValidDateString(data.challengeStartDate) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTask(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 500 &&
+             isValidCategory(data.category) &&
+             (!('customCategoryName' in data) || (data.customCategoryName is string && data.customCategoryName.size() <= 40)) &&
+             data.priority in ['HIGH', 'MEDIUM', 'LOW'] &&
+             data.scheduledDate is string && data.scheduledDate.size() == 10 && data.scheduledDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             isValidTimeString(data.scheduledTime) &&
+             (!('endTime' in data) || isValidTimeString(data.endTime)) &&
+             data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 720 &&
+             (!('colorHex' in data) || (data.colorHex is string && data.colorHex.size() <= 16)) &&
+             (!('iconKey' in data) || (data.iconKey is string && data.iconKey.size() <= 40)) &&
+             (!('selectedDays' in data) || (data.selectedDays is list && data.selectedDays.size() <= 7 && (data.selectedDays.size() == 0 || data.selectedDays[0] is string))) &&
+             (!('reminderEnabled' in data) || data.reminderEnabled is bool) &&
+             (!('reminderMinutesBefore' in data) || (data.reminderMinutesBefore is int && data.reminderMinutesBefore >= 0 && data.reminderMinutesBefore <= 120)) &&
+             (!('repeatRule' in data) || data.repeatRule in ['NONE', 'EVERY_DAY', 'SELECTED_WEEKDAYS', 'WEEKENDS_ONLY', 'CUSTOM_DAYS']) &&
+             (!('repeatDaysCount' in data) || (data.repeatDaysCount is int && data.repeatDaysCount >= 1 && data.repeatDaysCount <= 365)) &&
+             (!('activityStatus' in data) || data.activityStatus in ['UPCOMING', 'IN_PROGRESS', 'COMPLETED', 'MISSED', 'SKIPPED']) &&
+             data.completed is bool &&
+             isValidDateString(data.completedDate) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNote(data, userId, dateKey) {
+      return data.userId is string && data.userId == userId &&
+             data.dateKey is string && data.dateKey == dateKey &&
+             data.dateKey.size() == 10 && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.title is string && data.title.size() <= 120 &&
+             data.content is string && data.content.size() <= 4000 &&
+             data.mood is string && data.mood.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStudySession(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.taskId is string && data.taskId.size() <= 128 &&
+             isValidCategory(data.category) &&
+             data.mode in ['FOCUS', 'SHORT_BREAK', 'LONG_BREAK'] &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 120 &&
+             data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidChallengeDay(data, userId, dayKey) {
+      return data.userId is string && data.userId == userId &&
+             dayKey.matches('^day_([1-9]|1[0-9]|2[0-5])$') &&
+             data.dayNumber is int && data.dayNumber >= 1 && data.dayNumber <= 25 &&
+             isValidDateString(data.dateKey) &&
+             data.completed is bool &&
+             data.englishDone is bool &&
+             data.aiAutomationDone is bool &&
+             data.chessOrMindDone is bool &&
+             data.exerciseDone is bool &&
+             data.socialMediaLimitDone is bool &&
+             data.reflection is string && data.reflection.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // User profile & settings
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'themeMode',
+                         'focusMinutes', 'shortBreakMinutes', 'longBreakMinutes',
+                         'dailyGoalCount', 'currentStreak', 'longestStreak',
+                         'lastCompletedDate', 'challengeStartDate', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'themeMode',
+                         'focusMinutes', 'shortBreakMinutes', 'longBreakMinutes',
+                         'dailyGoalCount', 'currentStreak', 'longestStreak',
+                         'lastCompletedDate', 'challengeStartDate', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'themeMode',
+                         'focusMinutes', 'shortBreakMinutes', 'longBreakMinutes',
+                         'dailyGoalCount', 'currentStreak', 'longestStreak',
+                         'lastCompletedDate', 'challengeStartDate', 'updatedAt'
+                       ]);
+      allow delete: if false;
+
+      // User Tasks & Schedule Activities
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'description', 'category', 'priority',
+                           'scheduledDate', 'scheduledTime', 'durationMinutes',
+                           'completed', 'completedDate', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'description', 'category', 'customCategoryName',
+                           'priority', 'scheduledDate', 'scheduledTime', 'endTime',
+                           'durationMinutes', 'colorHex', 'iconKey', 'selectedDays',
+                           'reminderEnabled', 'reminderMinutesBefore', 'repeatRule',
+                           'repeatDaysCount', 'activityStatus', 'completed', 'completedDate',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTask(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+                         isValidTask(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'description', 'category', 'customCategoryName',
+                           'priority', 'scheduledDate', 'scheduledTime', 'endTime',
+                           'durationMinutes', 'colorHex', 'iconKey', 'selectedDays',
+                           'reminderEnabled', 'reminderMinutesBefore', 'repeatRule',
+                           'repeatDaysCount', 'activityStatus', 'completed', 'completedDate',
+                           'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      // Daily Notes
+      match /notes/{dateKey} {
+        allow get: if isOwner(userId) && isValidId(dateKey);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(dateKey) &&
+                         incoming().keys().hasAll([
+                           'userId', 'dateKey', 'title', 'content', 'mood', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'dateKey', 'title', 'content', 'mood', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidNote(incoming(), userId, dateKey);
+        allow update: if isOwner(userId) && isValidId(dateKey) &&
+                         isValidNote(incoming(), userId, dateKey) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dateKey == existing().dateKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'content', 'mood', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(dateKey);
+      }
+
+      // Study Sessions (Pomodoro)
+      match /studySessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(sessionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'taskId', 'category', 'mode',
+                           'durationMinutes', 'dateKey', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'taskId', 'category', 'mode',
+                           'durationMinutes', 'dateKey', 'createdAt'
+                         ]) &&
+                         isValidStudySession(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      // 25-Day Challenge Days
+      match /challengeDays/{dayKey} {
+        allow get: if isOwner(userId) && isValidId(dayKey);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(dayKey) &&
+                         incoming().keys().hasAll([
+                           'userId', 'dayNumber', 'dateKey', 'completed',
+                           'englishDone', 'aiAutomationDone', 'chessOrMindDone',
+                           'exerciseDone', 'socialMediaLimitDone', 'reflection',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'dayNumber', 'dateKey', 'completed',
+                           'englishDone', 'aiAutomationDone', 'chessOrMindDone',
+                           'exerciseDone', 'socialMediaLimitDone', 'reflection',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidChallengeDay(incoming(), userId, dayKey);
+        allow update: if isOwner(userId) && isValidId(dayKey) &&
+                         isValidChallengeDay(incoming(), userId, dayKey) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dayNumber == existing().dayNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'dateKey', 'completed', 'englishDone', 'aiAutomationDone',
+                           'chessOrMindDone', 'exerciseDone', 'socialMediaLimitDone',
+                           'reflection', 'updatedAt'
+                         ]);
+        allow delete: if false;
+      }
+    }
+  }
+}
